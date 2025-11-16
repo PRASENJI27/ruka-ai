@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { VercelIcon, DownloadIcon, GitHubIcon, LoadingSpinnerIcon, DesktopIcon, TabletIcon, MobileIcon } from './icons';
+import React, { useState, useMemo } from 'react';
+import { VercelIcon, DownloadIcon, GitHubIcon, LoadingSpinnerIcon, DesktopIcon, TabletIcon, MobileIcon, SunIcon, MoonIcon } from './icons';
 
 interface ResultDisplayProps {
   content: string;
@@ -8,11 +8,13 @@ interface ResultDisplayProps {
 }
 
 type PreviewMode = 'desktop' | 'tablet' | 'mobile';
+type Theme = 'light' | 'dark';
 
 export const ResultDisplay: React.FC<ResultDisplayProps> = ({ content, onReset, isStreaming }) => {
   const [activeTab, setActiveTab] = useState<'preview' | 'code'>('preview');
   const [copyButtonText, setCopyButtonText] = useState('Copy');
   const [previewMode, setPreviewMode] = useState<PreviewMode>('desktop');
+  const [theme, setTheme] = useState<Theme>('dark');
 
   const handleDownload = () => {
     if (isStreaming) return;
@@ -33,6 +35,22 @@ export const ResultDisplay: React.FC<ResultDisplayProps> = ({ content, onReset, 
     setTimeout(() => setCopyButtonText('Copy'), 2000);
   };
   
+  const themedContent = useMemo(() => {
+    if (!content || !content.includes('</head>')) {
+        return content;
+    }
+    const themeStyle = `
+<style>
+  body {
+    transition: background-color 0.3s ease, color 0.3s ease;
+    background-color: ${theme === 'dark' ? '#111827' : '#ffffff'} !important;
+    color: ${theme === 'dark' ? '#f9fafb' : '#1f2937'} !important;
+  }
+</style>
+    `;
+    return content.replace('</head>', `${themeStyle}</head>`);
+  }, [content, theme]);
+
   const previewWidths: Record<PreviewMode, string> = {
     desktop: '100%',
     tablet: '768px',
@@ -47,6 +65,17 @@ export const ResultDisplay: React.FC<ResultDisplayProps> = ({ content, onReset, 
       className={`p-2 rounded-md transition-colors ${previewMode === mode ? 'bg-blue-600 text-white' : 'text-gray-400 hover:bg-gray-700/50'}`}
     >
       {children}
+    </button>
+  );
+
+  const ThemeControlButton: React.FC<{mode: Theme, children: React.ReactNode, title: string}> = ({ mode, children, title }) => (
+    <button
+        onClick={() => setTheme(mode)}
+        title={title}
+        aria-pressed={theme === mode}
+        className={`p-2 rounded-md transition-colors ${theme === mode ? 'bg-blue-600 text-white' : 'text-gray-400 hover:bg-gray-700/50'}`}
+    >
+        {children}
     </button>
   );
 
@@ -95,6 +124,13 @@ export const ResultDisplay: React.FC<ResultDisplayProps> = ({ content, onReset, 
                 <ResponsiveControlButton mode="mobile" title="Mobile View">
                   <MobileIcon className="w-5 h-5" />
                 </ResponsiveControlButton>
+                <div className="w-[1px] h-5 bg-gray-700 mx-1"></div>
+                <ThemeControlButton mode="light" title="Light Theme">
+                    <SunIcon className="w-5 h-5" />
+                </ThemeControlButton>
+                <ThemeControlButton mode="dark" title="Dark Theme">
+                    <MoonIcon className="w-5 h-5" />
+                </ThemeControlButton>
               </div>
             )}
           </div>
@@ -144,7 +180,7 @@ export const ResultDisplay: React.FC<ResultDisplayProps> = ({ content, onReset, 
                         }}
                     >
                         <iframe
-                            srcDoc={content}
+                            srcDoc={themedContent}
                             title="Website Preview"
                             className="w-full h-full bg-white rounded-lg border-2 border-gray-600"
                             sandbox="allow-scripts"
